@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>코딩 레슨</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;background:#fff;color:#3c3c3c;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.view{width:100%;max-width:620px;display:none;flex-direction:column;min-height:100vh}
+.view.on{display:flex}
+
+/* ── 홈 헤더 ── */
+.home-hdr{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.home-hdr .logo{font-size:20px;font-weight:900;color:#58cc02}
+.home-stats{display:flex;gap:16px;font-size:14px;font-weight:700;color:#777}
+.home-stats span{display:flex;align-items:center;gap:4px}
+
+/* ── 맵 ── */
+.map-wrap{padding:16px 20px 40px;flex:1}
+.week-label{font-size:11px;font-weight:800;color:#afafaf;text-transform:uppercase;letter-spacing:1.5px;margin:24px 0 12px}
+.day-path{display:flex;flex-direction:column;align-items:center;gap:0}
+.day-node-wrap{display:flex;flex-direction:column;align-items:center}
+.connector{width:3px;height:20px;background:#e5e5e5}
+.connector.done{background:#58cc02}
+.day-node{display:flex;align-items:center;gap:14px;width:100%;max-width:340px;background:#f7f7f7;border:2px solid #e5e5e5;border-radius:20px;padding:14px 18px;cursor:pointer;transition:.15s;text-align:left}
+.day-node:hover{border-color:#84d8ff;background:#f0f9ff;transform:scale(1.01)}
+.day-node.done{border-color:#58cc02;background:#f3fff0}
+.day-node.current{border-color:#1cb0f6;background:#ddf4ff;box-shadow:0 4px 16px rgba(28,176,246,.2)}
+.day-node.locked{opacity:.5;cursor:default}
+.day-node.locked:hover{transform:none;border-color:#e5e5e5;background:#f7f7f7}
+.dn-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;background:#fff}
+.day-node.done .dn-icon{background:#d7ffb8}
+.day-node.current .dn-icon{background:#ddf4ff}
+.dn-info{flex:1}
+.dn-num{font-size:11px;font-weight:800;color:#afafaf;margin-bottom:2px}
+.dn-title{font-size:15px;font-weight:700;line-height:1.3}
+.dn-badge{font-size:18px;flex-shrink:0}
+
+/* ── 레슨 헤더 ── */
+.lesson-hdr{padding:14px 18px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #f0f0f0;position:sticky;top:0;background:#fff;z-index:20}
+.xbtn{font-size:20px;cursor:pointer;color:#bbb;background:none;border:none;padding:4px 6px}
+.pgwrap{flex:1;height:16px;background:#e5e5e5;border-radius:99px;overflow:hidden}
+.pgbar{height:100%;background:#58cc02;border-radius:99px;transition:width .5s ease}
+.hts{font-size:17px;min-width:62px;text-align:right}
+
+/* ── 콘텐츠 ── */
+.lesson-body{padding:24px 20px 40px;flex:1;display:flex;flex-direction:column}
+.tag{font-size:11px;font-weight:800;color:#afafaf;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+h2{font-size:21px;font-weight:800;line-height:1.35;margin-bottom:22px}
+.spacer{flex:1}
+
+/* ── 말풍선 ── */
+.mrow{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}
+.mc{font-size:52px;flex-shrink:0}
+.bbl{background:#f7f7f7;border:2px solid #e5e5e5;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.7;position:relative}
+.bbl::before{content:'';position:absolute;left:-12px;top:18px;border:6px solid transparent;border-right-color:#e5e5e5}
+.bbl::after{content:'';position:absolute;left:-9px;top:20px;border:4px solid transparent;border-right-color:#f7f7f7}
+
+/* ── 박스 ── */
+.box{border-radius:16px;padding:16px 18px;margin-bottom:16px;font-size:13.5px;line-height:1.85;white-space:pre-wrap;font-family:'Courier New',monospace}
+.box .lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:-apple-system,sans-serif}
+.box-blue{background:#f0f9ff;border:2px solid #1cb0f6}.box-blue .lbl{color:#1cb0f6}
+.box-green{background:#f3fff0;border:2px solid #58cc02}.box-green .lbl{color:#58cc02}
+.box-yellow{background:#fffbf0;border:2px solid #ffc800}.box-yellow .lbl{color:#c88f00}
+.box-purple{background:#f8f0ff;border:2px solid #9a57ff}.box-purple .lbl{color:#7c3aed}
+.box .norm{font-family:-apple-system,sans-serif;white-space:normal}
+.code-block{background:#1e1e1e;color:#9cdcfe;border-radius:10px;padding:12px 14px;margin:10px 0;font-family:'Courier New',monospace;font-size:13px;line-height:1.8}
+
+/* ── 실습 단계 ── */
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;gap:10px;margin-bottom:10px;font-size:14px;line-height:1.6;align-items:flex-start}
+.steps li::before{counter-increment:step;content:counter(step);min-width:24px;height:24px;background:#1cb0f6;color:#fff;border-radius:99px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.steps{counter-reset:step}
+
+/* ── 선택 ── */
+.choice-grid{display:flex;flex-direction:column;gap:14px;margin-bottom:20px}
+.ch-btn{border-radius:16px;padding:18px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left;border:2px solid #e5e5e5;background:#fff;transition:.15s;width:100%}
+.ch-btn:hover{transform:scale(1.01)}
+.ch-btn .ch-title{font-size:16px;font-weight:800;margin-bottom:4px}
+.ch-btn .ch-desc{font-size:13px;color:#888;font-weight:500}
+.ch-btn.green-ch{border-color:#58cc02;background:#f3fff0}
+.ch-btn.blue-ch{border-color:#1cb0f6;background:#f0f9ff}
+
+/* ── 퀴즈 ── */
+.qdots{display:flex;gap:8px;margin-bottom:20px;justify-content:center}
+.qdot{width:12px;height:12px;border-radius:99px;background:#e5e5e5;transition:.3s}
+.qdot.q-ok{background:#58cc02}.qdot.q-no{background:#ff4b4b}.qdot.q-cur{background:#1cb0f6}
+.opts{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.opt{border:2px solid #e5e5e5;border-radius:14px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;text-align:left;font-family:inherit;display:flex;align-items:center;gap:12px;transition:.15s;color:#3c3c3c;width:100%}
+.opt:hover:not(:disabled){border-color:#84d8ff;background:#f0f9ff}
+.opt.ok{border-color:#58cc02;background:#d7ffb8}
+.opt.no{border-color:#ff4b4b;background:#ffd6d6}
+.opt:disabled{cursor:default}
+.ol{width:30px;height:30px;border-radius:8px;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;transition:.15s}
+.ok .ol{border-color:#58cc02;background:#58cc02;color:#fff}
+.no .ol{border-color:#ff4b4b;background:#ff4b4b;color:#fff}
+.fb{display:none;padding:14px 16px;border-radius:14px;margin-bottom:14px}
+.fb.fok{display:block;background:#d7ffb8;border:2px solid #58cc02}
+.fb.fno{display:block;background:#ffd6d6;border:2px solid #ff4b4b}
+.fb-t{font-size:16px;font-weight:800}
+.fok .fb-t{color:#58a700}.fno .fb-t{color:#ea2b2b}
+.fb-d{font-size:13px;color:#666;margin-top:3px}
+
+/* ── 버튼 ── */
+.btn{width:100%;padding:15px;border-radius:16px;border:none;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;transition:.1s}
+.btn-green{background:#58cc02;color:#fff;box-shadow:0 4px 0 #46a302}
+.btn-green:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 0 #46a302}
+.btn-green:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #46a302}
+.btn-green:disabled{background:#e5e5e5;color:#afafaf;box-shadow:0 4px 0 #c8c8c8;cursor:default;transform:none}
+
+/* ── 완료 ── */
+.done-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px}
+.done-mc{font-size:76px;margin-bottom:14px;animation:bnc .9s ease infinite alternate}
+@keyframes bnc{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.done-title{font-size:26px;font-weight:800;color:#58cc02;margin-bottom:6px}
+.done-sub{font-size:15px;color:#888;margin-bottom:28px}
+.srow{display:flex;gap:10px;margin-bottom:24px;width:100%}
+.sc{flex:1;background:#f7f7f7;border:2px solid #e5e5e5;border-radius:14px;padding:14px 8px;text-align:center}
+.sv{font-size:24px;font-weight:800;color:#1cb0f6}
+.sl{font-size:11px;font-weight:700;color:#afafaf;margin-top:3px}
+.next-day-btn{width:100%;padding:18px;border-radius:16px;border:none;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;background:#1cb0f6;color:#fff;box-shadow:0 4px 0 #0e8abf;margin-bottom:12px;transition:.1s}
+.next-day-btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 #0e8abf}
+.home-btn{width:100%;padding:14px;border-radius:16px;border:2px solid #e5e5e5;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;background:#fff;color:#777;transition:.1s}
+
+/* ── Toast ── */
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:#58cc02;color:#fff;padding:9px 20px;border-radius:99px;font-size:17px;font-weight:800;pointer-events:none;opacity:0;z-index:999}
+.toast.pop{animation:tpop 1.2s ease forwards}
+@keyframes tpop{0%{opacity:0;transform:translateX(-50%) translateY(0)}20%{opacity:1;transform:translateX(-50%) translateY(-16px)}80%{opacity:1;transform:translateX(-50%) translateY(-20px)}100%{opacity:0;transform:translateX(-50%) translateY(-36px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .3s ease}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">+10 XP ⭐</div>
+
+<!-- ═══ 홈 뷰 ═══ -->
+<div class="view on" id="v-home">
+  <div class="home-hdr">
+    <div class="logo">🦉 코딩레슨</div>
+    <div class="home-stats">
+      <span>🔥 <span id="h-streak">0</span></span>
+      <span>⭐ <span id="h-xp">0</span> XP</span>
+    </div>
+  </div>
+  <div class="map-wrap" id="map-wrap"></div>
+</div>
+
+<!-- ═══ 레슨 뷰 ═══ -->
+<div class="view" id="v-lesson">
+  <div class="lesson-hdr">
+    <button class="xbtn" id="lesson-close">✕</button>
+    <div class="pgwrap"><div class="pgbar" id="pgbar" style="width:0%"></div></div>
+    <div class="hts" id="hts">❤️❤️❤️</div>
+  </div>
+  <div class="lesson-body" id="lesson-body"></div>
+</div>
+
+<!-- ═══ 완료 뷰 ═══ -->
+<div class="view" id="v-done">
+  <div class="done-wrap">
+    <div class="done-mc">🎊</div>
+    <div class="done-title">레슨 완료!</div>
+    <div class="done-sub" id="done-msg"></div>
+    <div class="srow">
+      <div class="sc"><div class="sv" id="d-xp">0</div><div class="sl">XP 획득</div></div>
+      <div class="sc"><div class="sv" id="d-acc">0%</div><div class="sl">정확도</div></div>
+      <div class="sc"><div class="sv" id="d-streak">🔥1</div><div class="sl">연속 학습</div></div>
+    </div>
+    <div class="box box-yellow" style="margin-bottom:20px;width:100%;text-align:left" id="done-preview"></div>
+    <button class="next-day-btn" id="next-day-btn">다음 레슨으로 →</button>
+    <button class="home-btn" onclick="goHome()">홈으로 돌아가기</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// 커리큘럼 데이터
+// ═══════════════════════════════════════
+const DAYS = [
+ {day:1,week:1,emoji:"🤔",title:"컴퓨터는 어떻게 생각할까?",duration:"약 20분",
+  steps:[
+   {type:"theory",title:"컴퓨터의 언어는 0과 1뿐이에요",
+    speech:"우리는 한국어로 말하죠?<br>컴퓨터는 <strong>0과 1</strong>만 이해해요.<br><br>전기 스위치처럼 — <strong>꺼지면 0, 켜지면 1</strong>!",
+    box:{c:"blue",l:"컴퓨터 눈에는 이렇게 보여요",t:"우리말:  안녕\n컴퓨터: 01100001 01001010\n\n💡 켜짐 = 1\n🔌 꺼짐 = 0\n\n→ 0과 1로 영상·음악·게임 모두 만들어요!"}},
+   {type:"practice",title:"0과 1을 직접 확인해봐요!",
+    pc:["Chrome 브라우저를 열어요","F12 키를 눌러요 (Mac: Option+Cmd+I)","아래 Console 탭 클릭","0 + 1 입력 후 Enter!","결과: 1 — 컴퓨터가 계산했어요 🎉"],
+    phone:["Chrome 앱을 열어요","주소창에 입력 후 이동:","javascript:alert(0+1)","화면에 1이 나타나요!"],
+    code:null},
+   {type:"theory",title:"코드는 컴퓨터에게 보내는 지시문이에요 📩",
+    speech:"코드(Code)는 컴퓨터에게<br>\"이걸 해줘!\" 하고 쓰는 <strong>지시문</strong>이에요.<br><br>요리 레시피처럼 <strong>순서가 중요</strong>해요!",
+    box:{c:"blue",l:"코드 = 레시피",t:"📋 라면 레시피:      💻 코드:\n1. 물을 끓인다  →  1. 화면을 켜라\n2. 면을 넣는다  →  2. 글자를 보여줘\n3. 스프를 넣는다→  3. 버튼을 만들어\n\n⚠️ 순서를 바꾸면 → 오류 발생!"}},
+   {type:"practice",title:"코드를 직접 써봐요!",
+    pc:["브라우저에서 codepen.io 이동 (회원가입 불필요)","왼쪽 HTML 칸 클릭","아래 코드 그대로 입력","오른쪽에 글자가 나타나요 🎉","<h1> 안 글자를 바꿔보세요!"],
+    phone:["codepen.io 를 핸드폰 브라우저에서 열어요","HTML 칸에 코드 입력","결과 확인!"],
+    code:"<h1>안녕하세요!</h1>\n<p>저는 코딩을 배우고 있어요.</p>"},
+   {type:"theory",title:"프로그래밍 언어도 여러 종류가 있어요 🗣️",
+    speech:"한국어·영어·일본어가 있듯이<br>코딩 언어도 종류가 많아요.<br><br>우리는 <strong>가장 쉬운 것부터</strong> 순서대로 배워요!",
+    box:{c:"blue",l:"대표 프로그래밍 언어",t:"🌐 HTML   — 웹페이지 뼈대  ← 2주차!\n🎨 CSS    — 색상·크기 꾸미기 ← 3주차!\n⚡ JS     — 버튼·움직임    ← 4주차!\n🐍 Python — 자동화·AI\n\n📅 HTML → CSS → JS 순서로 배워요"}},
+   {type:"practice",title:"실제 웹사이트 코드를 구경해요!",
+    pc:["Chrome에서 naver.com 을 열어요","페이지 빈 곳에서 마우스 우클릭","\"페이지 소스 보기\" 클릭","<html> 태그가 보여요? 이게 다 코드예요!"],
+    phone:["Chrome에서 naver.com 열기","주소창 URL 앞에 view-source: 추가","view-source:naver.com 이동","이 모든 코드가 네이버를 만들어요!"],
+    code:null},
+   {type:"choice"},
+   {type:"extra",title:"비트와 바이트가 뭔가요?",
+    speech:"0 또는 1 하나를 <strong>비트(bit)</strong>라고 해요.<br><br>비트 8개 = <strong>바이트(byte)</strong>예요.<br>파일 용량의 KB, MB가 바로 이거예요!",
+    box:{c:"blue",l:"용량 단위",t:"1 bit  = 0 또는 1 하나\n8 bit  = 1 Byte (글자 하나)\n1,024 Byte = 1 KB\n1,024 KB   = 1 MB\n1,024 MB   = 1 GB\n\n📱 사진 1장 ≈ 3~5 MB\n🎬 영화 1편 ≈ 1~4 GB"}},
+   {type:"extra",title:"컴파일러가 번역을 해줘요 🔄",
+    speech:"우리가 쓰는 코드는 컴퓨터가<br>바로 이해 못해요.<br><br><strong>컴파일러(번역기)</strong>가 0과 1로 바꿔줘요!",
+    box:{c:"blue",l:"번역 과정",t:"👤 우리 코드:  print(\"안녕\")\n         ↓\n🔄 컴파일러: 01110000 01110010...\n         ↓\n🖥️ 화면에 \"안녕\" 출력!"}},
+  ],
+  questions:[
+   {q:"컴퓨터가 이해하는 언어는?",a:"0과 1",w:["한국어와 영어","숫자 1~9","이모지"]},
+   {q:"전기가 켜지면 컴퓨터에서는?",a:"1",w:["0","2","없음"]},
+   {q:"코드와 가장 비슷한 것은?",a:"요리 레시피",w:["그림일기","노래 가사","사진"]},
+   {q:"웹페이지 뼈대를 만드는 언어는?",a:"HTML",w:["CSS","JavaScript","Python"]},
+   {q:"비트(bit) 8개를 묶으면?",a:"1 바이트(Byte)",w:["1 KB","1 MB","1 비트"]},
+   {q:"코드를 0과 1로 번역해주는 것은?",a:"컴파일러",w:["브라우저","마우스","키보드"]},
+  ]
+ },
+ {day:2,week:1,emoji:"📝",title:"코드란 정확히 무엇인가?",duration:"약 20분",
+  steps:[
+   {type:"theory",title:"코드는 명령어의 모음이에요",
+    speech:"코드는 컴퓨터에게 내리는<br><strong>명령어들의 집합</strong>이에요.<br><br>한 줄 한 줄이 하나의 명령이에요!",
+    box:{c:"blue",l:"코드 예시",t:"// 이건 주석 (컴퓨터는 무시해요)\n화면을 켜라\n글자 '안녕'을 보여줘라\n버튼을 만들어라\n버튼 누르면 음악을 틀어라\n\n→ 이 4줄이 하나의 프로그램!"}},
+   {type:"practice",title:"나만의 첫 명령어를 써봐요!",
+    pc:["codepen.io 에 접속해요","HTML 칸에 아래 코드 입력","결과 화면에서 확인해요!","글자를 바꿔보고 변화를 관찰해요"],
+    phone:["codepen.io 를 핸드폰에서 열어요","HTML 칸에 코드를 입력해요","결과를 확인해요!"],
+    code:"<h1>나의 첫 코드</h1>\n<p>안녕하세요, 세상!</p>\n<p>코딩이 재미있어요!</p>"},
+   {type:"theory",title:"변수는 정보를 저장하는 상자예요 📦",
+    speech:"변수(Variable)는 이름이 붙은 <strong>상자</strong>예요.<br><br>상자에 값을 넣어두면<br>컴퓨터가 기억하고 있어요!",
+    box:{c:"blue",l:"변수 개념",t:"📦 상자이름 = 내용물\n\n이름 = \"김철수\"\n나이  = 25\n취미  = \"코딩\"\n\n→ 나중에 이름을 부르면\n  컴퓨터가 \"김철수\"를 알아요!"}},
+   {type:"practice",title:"브라우저에서 변수를 써봐요!",
+    pc:["Chrome F12 → Console 탭 열기","아래를 한 줄씩 입력하고 Enter:","let 이름 = \"코딩왕\"","이름  (입력 후 Enter)","\"코딩왕\" 이 출력돼요!"],
+    phone:["Chrome 주소창에 입력:","javascript:void(let x=1)","(컴퓨터에서 하는 걸 추천해요!)"],
+    code:"let 이름 = \"코딩왕\"\n이름"},
+   {type:"theory",title:"함수는 재사용 가능한 기계예요 ⚙️",
+    speech:"함수(Function)는 특정 작업을 하는<br><strong>작은 기계</strong>예요.<br><br>한번 만들어두면 계속 재사용해요!",
+    box:{c:"blue",l:"함수 개념",t:"⚙️ 커피머신 = 함수\n\n[버튼 누르기] → [커피 나오기]\n\nfunction 커피만들기() {\n  물을 끓여라\n  원두를 갈아라\n  컵에 따라라\n}\n\n커피만들기()  ← 실행!"}},
+   {type:"practice",title:"함수를 직접 만들어봐요!",
+    pc:["Chrome F12 → Console 탭","아래 코드를 입력해요:","function 인사() { alert('안녕!') }","그 다음 줄에: 인사()","팝업이 뜨면 성공! 🎉"],
+    phone:["Chrome 주소창에 입력 후 이동:","javascript:alert('안녕!')","팝업이 뜨면 성공!"],
+    code:"function 인사() {\n  alert('안녕!')\n}\n인사()"},
+   {type:"choice"},
+   {type:"extra",title:"주석이란 무엇인가요? 💬",
+    speech:"주석(Comment)은 <strong>컴퓨터가 무시하는 메모</strong>예요.<br><br>나 자신이나 팀원을 위해<br>설명을 적어두는 공간이에요!",
+    box:{c:"yellow",l:"주석 예시",t:"// 한 줄 주석이에요\n\n/* 여러 줄 주석이에요\n   여러 줄을 쓸 수 있어요 */\n\nlet 나이 = 25  // 사용자의 나이\n\n→ 주석은 실행되지 않아요!"}},
+   {type:"extra",title:"들여쓰기가 중요한 이유 📐",
+    speech:"코드에서 <strong>들여쓰기(indent)</strong>는<br>읽기 쉽게 만들어줘요.<br><br>처음부터 좋은 습관을 만들어요!",
+    box:{c:"yellow",l:"들여쓰기 비교",t:"❌ 나쁜 예:\nfunction 인사() {\nalert('안녕')\n}\n\n✅ 좋은 예:\nfunction 인사() {\n  alert('안녕')\n}\n\n→ 스페이스 2개 또는 Tab 사용!"}},
+  ],
+  questions:[
+   {q:"변수를 가장 잘 설명한 것은?",a:"이름 붙은 정보 저장 상자",w:["버튼","화면","파일"]},
+   {q:"함수를 가장 잘 설명한 것은?",a:"재사용 가능한 작은 기계",w:["변수","주석","색상"]},
+   {q:"주석의 역할은?",a:"컴퓨터가 무시하는 메모",w:["코드 실행","화면 출력","파일 저장"]},
+   {q:"들여쓰기는 왜 중요한가요?",a:"코드를 읽기 쉽게 만들어줘요",w:["실행 속도 향상","오류 방지","파일 크기 감소"]},
+   {q:"한 줄의 코드는 무엇인가요?",a:"하나의 명령",w:["하나의 파일","하나의 함수","하나의 변수"]},
+  ]
+ },
+ {day:3,week:1,emoji:"🌐",title:"인터넷은 어떻게 작동하나?",duration:"약 20분",
+  steps:[
+   {type:"theory",title:"인터넷은 거대한 우편 시스템이에요",
+    speech:"인터넷은 전 세계 컴퓨터가<br>연결된 <strong>거대한 우편 시스템</strong>이에요.<br><br>편지 대신 <strong>데이터(정보)</strong>를 주고받아요!",
+    box:{c:"blue",l:"우편 vs 인터넷",t:"📮 우편:              🌐 인터넷:\n보내는 사람          클라이언트 (내 컴퓨터)\n우체국              라우터 (길 안내)\n받는 사람            서버 (네이버, 유튜브)\n\n→ 속도만 다를 뿐 원리가 같아요!"}},
+   {type:"practice",title:"서버와 통신해봐요!",
+    pc:["윈도우: 시작 → cmd 검색 → 열기","Mac: Terminal 앱 열기","아래를 입력하고 Enter:","ping naver.com","숫자들이 나타나요 — 네이버 서버와 대화 중!"],
+    phone:["핸드폰 브라우저에서 naver.com 입력","주소창 왼쪽 🔒 자물쇠 클릭","\"연결이 안전합니다\" 확인","이게 서버와 연결된 증거예요!"],
+    code:null},
+   {type:"theory",title:"서버와 클라이언트가 뭔가요? 🖥️",
+    speech:"<strong>클라이언트</strong>는 요청하는 쪽(내 컴퓨터),<br><strong>서버</strong>는 응답하는 쪽(네이버)이에요.<br><br>식당처럼 — 손님이 주문, 주방이 요리!",
+    box:{c:"blue",l:"클라이언트 ↔ 서버",t:"👤 나 (클라이언트):\n\"naver.com 보여줘!\"\n           ↓ 요청\n🖥️ 네이버 서버:\n\"네, 여기 있어요!\"\n           ↑ 응답\n👤 내 화면에 네이버 등장!"}},
+   {type:"practice",title:"요청과 응답을 눈으로 봐요!",
+    pc:["Chrome F12 → Network 탭 클릭","naver.com 새로고침","목록에 파일들이 쏟아져요!","첫 번째 항목 클릭 → Headers 탭","Status: 200 → 성공! 404 → 실패"],
+    phone:["핸드폰 브라우저 주소창을 보세요","naver.com을 입력하고 이동","주소창에 https:// 가 자동으로 붙어요","이게 서버와 통신하는 주소예요"],
+    code:null},
+   {type:"theory",title:"URL이 무엇인지 알아봐요 🔗",
+    speech:"URL은 인터넷 주소예요.<br>각 부분이 다 <strong>다른 의미</strong>를 가져요.<br><br>집 주소처럼 정확해야 찾아갈 수 있어요!",
+    box:{c:"blue",l:"URL 구조 분석",t:"https://www.naver.com/news\n  ↑       ↑        ↑      ↑\n프로토콜  서브도메인  도메인   경로\n(약속)   (부서)    (주소)  (페이지)\n\nhttps = 안전한 통신\nnaver.com = 네이버 서버 주소\n/news = 뉴스 페이지"}},
+   {type:"practice",title:"URL을 직접 분석해봐요!",
+    pc:["Chrome에서 youtube.com/watch?v=abc 입력","주소창을 천천히 읽어요","youtube.com = 서버 주소","watch = 보기 기능","v=abc = 영상 번호"],
+    phone:["핸드폰 브라우저 주소창 클릭","현재 URL을 잘 읽어보세요","/ 뒤에 오는 것들이 페이지 경로예요!"],
+    code:null},
+   {type:"choice"},
+   {type:"extra",title:"HTTP vs HTTPS의 차이 🔒",
+    speech:"HTTP는 일반 통신,<br>HTTPS는 <strong>암호화된 안전한 통신</strong>이에요.<br><br>자물쇠 마크 🔒가 HTTPS예요!",
+    box:{c:"yellow",l:"HTTP vs HTTPS",t:"HTTP  = 일반 우편 (누구나 볼 수 있어요)\nHTTPS = 봉인된 우편 (나만 볼 수 있어요)\n\n🔓 HTTP:  비밀번호가 노출될 수 있어요\n🔒 HTTPS: 암호화되어 안전해요\n\n→ 주소창에 🔒가 없으면 조심!"}},
+   {type:"extra",title:"DNS가 주소를 찾아줘요 📖",
+    speech:"DNS는 인터넷의 <strong>전화번호부</strong>예요.<br><br>naver.com을 입력하면<br>실제 서버 주소(숫자)를 찾아줘요!",
+    box:{c:"yellow",l:"DNS 작동 방식",t:"우리가 입력:  naver.com\n       ↓ DNS에게 물어봄\nDNS 응답:   125.209.222.141\n       ↓ 그 주소로 이동\n화면에:     네이버 등장!\n\n→ 숫자를 기억 안 해도 되는 이유!"}},
+  ],
+  questions:[
+   {q:"인터넷에서 요청하는 쪽은?",a:"클라이언트",w:["서버","라우터","DNS"]},
+   {q:"인터넷에서 응답하는 쪽은?",a:"서버",w:["클라이언트","마우스","URL"]},
+   {q:"HTTPS에서 S가 의미하는 것은?",a:"안전한 암호화 통신",w:["빠른 속도","큰 용량","새로운 버전"]},
+   {q:"DNS의 역할은?",a:"도메인을 서버 주소(숫자)로 변환",w:["화면 꾸미기","코드 실행","파일 저장"]},
+   {q:"URL에서 도메인(예: naver.com)은?",a:"서버 주소",w:["페이지 경로","프로토콜","파일 이름"]},
+  ]
+ },
+ {day:4,week:1,emoji:"🏗️",title:"웹사이트는 어떻게 만들어지나?",duration:"약 25분",
+  steps:[
+   {type:"theory",title:"HTML, CSS, JS는 각각 역할이 달라요",
+    speech:"웹사이트는 세 가지 언어가<br><strong>함께 일해서</strong> 만들어져요.<br><br>집 짓기와 똑같아요!",
+    box:{c:"blue",l:"집 짓기 비유",t:"🏗️ HTML = 집의 뼈대 (벽, 지붕, 문)\n🎨 CSS  = 인테리어 (색, 크기, 위치)\n⚡ JS   = 가전제품 (버튼, 움직임)\n\n세 가지가 합쳐야 완성된 집!"}},
+   {type:"practice",title:"세 가지를 한번에 써봐요!",
+    pc:["codepen.io 접속","HTML, CSS, JS 칸이 각각 있어요","HTML에: <h1 id=\"t\">안녕!</h1>","CSS에: h1 { color: blue; }","JS에: document.getElementById('t').onclick = () => alert('클릭!')","오른쪽에서 파란 글자 클릭해보세요!"],
+    phone:["codepen.io 핸드폰에서 열어요","위 코드를 각 칸에 입력해요","결과를 터치해보세요!"],
+    code:"<!-- HTML -->\n<h1 id=\"t\">안녕! (클릭해보세요)</h1>"},
+   {type:"theory",title:"브라우저가 웹사이트를 그리는 방법 🖌️",
+    speech:"브라우저는 HTML을 읽어서<br><strong>화면을 그려요</strong>.<br><br>책을 읽고 이해하는 것처럼요!",
+    box:{c:"blue",l:"브라우저 동작 순서",t:"1️⃣ HTML 파일 다운로드\n2️⃣ HTML 읽어서 구조 파악\n3️⃣ CSS 읽어서 꾸미기\n4️⃣ JS 실행해서 기능 추가\n5️⃣ 화면에 표시!\n\n→ 이 과정이 0.1초 만에 일어나요!"}},
+   {type:"practice",title:"개발자 도구로 구조를 봐요!",
+    pc:["Chrome에서 아무 사이트 열기","F12 → Elements 탭 클릭","< > 모양의 태그들이 보여요","태그 옆 ▶ 클릭해서 펼쳐보세요","이게 그 페이지의 HTML 구조예요!"],
+    phone:["핸드폰 Chrome에서 아무 사이트 열기","주소창 앞에 view-source: 추가","이 코드들이 브라우저가 읽는 내용이에요"],
+    code:null},
+   {type:"theory",title:"정적 사이트 vs 동적 사이트 🔄",
+    speech:"<strong>정적 사이트</strong>는 모든 사람에게<br>같은 화면을 보여줘요.<br><br><strong>동적 사이트</strong>는 사람마다<br>다른 화면을 보여줘요!",
+    box:{c:"blue",l:"정적 vs 동적",t:"📄 정적 사이트:\n  모든 사람에게 같은 페이지\n  예: 회사 소개 페이지\n\n🔄 동적 사이트:\n  로그인하면 내 정보만 보여요\n  예: 유튜브, 인스타그램\n\n→ 동적은 JS + 서버가 필요해요!"}},
+   {type:"practice",title:"정적 vs 동적을 직접 확인해요!",
+    pc:["YouTube에 로그인해보세요","홈 화면이 나만의 추천으로 가득해요","친구 폰으로 같은 YouTube 홈을 봐요","완전히 다른 영상들이 나와요!","이게 동적 사이트예요 🎉"],
+    phone:["인스타그램 앱을 열어요","피드를 봐요 (나만의 콘텐츠)","다른 사람의 피드는 달라요","이게 동적 사이트의 힘!"],
+    code:null},
+   {type:"choice"},
+   {type:"extra",title:"웹서버가 뭔가요? 🏠",
+    speech:"웹서버는 HTML 파일을<br><strong>저장해두는 컴퓨터</strong>예요.<br><br>항상 켜져있어서 요청이 오면<br>파일을 보내줘요!",
+    box:{c:"yellow",l:"웹서버 개념",t:"🏠 웹서버 = 항상 열려있는 가게\n\n손님(브라우저): \"HTML 파일 주세요!\"\n가게(웹서버): \"여기요!\" → 파일 전달\n브라우저: HTML을 읽어서 화면 그리기\n\n→ AWS, Vercel 같은 서비스가 이걸 해줘요"}},
+   {type:"extra",title:"프론트엔드 vs 백엔드 👀",
+    speech:"웹 개발은 크게 두 가지 영역이에요.<br><br><strong>프론트엔드</strong>: 눈에 보이는 부분<br><strong>백엔드</strong>: 눈에 안 보이는 부분",
+    box:{c:"yellow",l:"프론트 vs 백엔드",t:"👁️ 프론트엔드 (보이는 것):\n  HTML, CSS, JavaScript\n  버튼, 화면, 애니메이션\n\n🔧 백엔드 (안 보이는 것):\n  Python, Java, Node.js\n  데이터베이스, 로그인 처리\n\n→ 풀스택 = 둘 다 할 수 있는 개발자!"}},
+  ],
+  questions:[
+   {q:"웹사이트의 '뼈대'를 만드는 언어는?",a:"HTML",w:["CSS","JavaScript","Python"]},
+   {q:"웹사이트를 '예쁘게 꾸미는' 언어는?",a:"CSS",w:["HTML","JavaScript","Python"]},
+   {q:"웹사이트에 '움직임'을 주는 언어는?",a:"JavaScript",w:["HTML","CSS","Python"]},
+   {q:"동적 사이트의 특징은?",a:"사람마다 다른 화면을 보여줘요",w:["모든 사람이 같은 화면","느린 속도","작은 용량"]},
+   {q:"웹서버의 역할은?",a:"HTML 파일을 저장하고 전달해요",w:["화면을 꾸며요","코드를 작성해요","데이터를 입력해요"]},
+  ]
+ },
+ {day:5,week:1,emoji:"🔧",title:"개발자 도구 구경하기",duration:"약 20분",
+  steps:[
+   {type:"theory",title:"개발자 도구란 무엇인가요?",
+    speech:"개발자 도구는 브라우저에 내장된<br><strong>개발자를 위한 도구 모음</strong>이에요.<br><br>웹사이트의 속을 들여다볼 수 있어요!",
+    box:{c:"blue",l:"개발자 도구 여는 법",t:"💻 컴퓨터:\n  Windows/Linux: F12 또는 Ctrl+Shift+I\n  Mac: Option + Cmd + I\n\n📱 핸드폰 Chrome:\n  설정 → 개발자 옵션 (고급 설정)\n  또는 컴퓨터와 USB 연결 후 원격 디버깅\n\n→ 모든 사이트에서 사용 가능!"}},
+   {type:"practice",title:"개발자 도구를 열어봐요!",
+    pc:["Chrome에서 naver.com 열기","F12 키를 눌러요","오른쪽(또는 아래)에 패널이 열려요","6개 탭이 보여요: Elements, Console, Sources...","각 탭을 클릭해서 구경해보세요!"],
+    phone:["Chrome 앱 → 주소창에 입력:","chrome://inspect","또는 컴퓨터에서 F12를 눌러요","(핸드폰은 제한적이에요)"],
+    code:null},
+   {type:"theory",title:"Elements 탭 — HTML을 실시간으로 수정해요",
+    speech:"Elements 탭에서는<br>HTML 구조를 <strong>눈으로 보고</strong><br><strong>실시간으로 수정</strong>할 수 있어요!",
+    box:{c:"blue",l:"Elements 탭 활용",t:"1. F12 → Elements 탭\n2. 왼쪽 상단 🔍 아이콘 클릭\n3. 페이지의 원하는 글자 클릭\n4. HTML 코드가 파란색으로 선택돼요!\n5. 더블클릭해서 내용을 바꿔봐요\n\n→ 새로고침하면 원래대로 돌아와요"}},
+   {type:"practice",title:"웹사이트 글자를 바꿔봐요!",
+    pc:["F12 → Elements 탭","왼쪽 상단 커서 아이콘(🔍) 클릭","naver.com 로고 클릭","HTML에서 'NAVER' 텍스트 찾아요","더블클릭해서 내 이름으로 바꿔봐요!","(새로고침하면 원래대로 돌아와요 😄)"],
+    phone:["컴퓨터에서 F12를 눌러요","같은 방법으로 해보세요","핸드폰으로는 스크린샷 찍어보세요!"],
+    code:null},
+   {type:"theory",title:"Console 탭 — 코드를 즉시 실행해요 ⚡",
+    speech:"Console 탭은 JavaScript 코드를<br><strong>즉시 실행할 수 있는 놀이터</strong>예요.<br><br>계산기처럼 바로 결과가 나와요!",
+    box:{c:"blue",l:"Console 탭 활용",t:"✅ 계산기로:\n  2 + 2  → 4\n  10 * 5 → 50\n\n✅ 코드 테스트:\n  alert('안녕!')  → 팝업 뜨기\n\n✅ 페이지 조작:\n  document.title  → 페이지 제목 확인\n  document.body.style.background = 'pink'"}},
+   {type:"practice",title:"Console에서 코드를 써봐요!",
+    pc:["F12 → Console 탭","아래 코드를 하나씩 입력해요:","1 + 1  → 2 나오는지 확인","\"안녕\" + \"하세요\"  → 합쳐지나요?","document.body.style.background = 'pink'","페이지 배경이 핑크색이 돼요! 😄"],
+    phone:["컴퓨터에서 F12 Console로 해보세요","핸드폰 주소창에:","javascript:document.body.style.background='pink'"],
+    code:"1 + 1\n\"안녕\" + \"하세요\"\ndocument.body.style.background = 'pink'"},
+   {type:"choice"},
+   {type:"extra",title:"Network 탭 — 파일을 얼마나 받았나요? 📡",
+    speech:"Network 탭에서는<br>페이지가 다운로드한<br><strong>모든 파일을 볼 수 있어요</strong>!",
+    box:{c:"yellow",l:"Network 탭 활용",t:"F12 → Network 탭 → 페이지 새로고침\n\n각 줄 = 하나의 파일 요청\nName = 파일 이름\nStatus = 200(성공) / 404(없음)\nSize = 파일 크기\nTime = 걸린 시간\n\n→ 느린 사이트는 여기서 원인을 찾아요!"}},
+   {type:"extra",title:"Sources 탭 — 소스코드를 봐요 📂",
+    speech:"Sources 탭에서는<br>그 사이트의 <strong>실제 JavaScript 파일</strong>을<br>볼 수 있어요!",
+    box:{c:"yellow",l:"Sources 탭 활용",t:"F12 → Sources 탭\n왼쪽에서 파일 선택\n\n→ 실제 개발자가 작성한 코드를\n  내가 직접 볼 수 있어요!\n\n💡 이렇게 다른 사람의 코드를 보고\n   배우는 것도 좋은 방법이에요!"}},
+  ],
+  questions:[
+   {q:"개발자 도구를 여는 단축키는? (Windows)",a:"F12",w:["F1","Ctrl+Z","Alt+F4"]},
+   {q:"Elements 탭에서 할 수 있는 것은?",a:"HTML 구조를 실시간으로 수정",w:["음악 재생","파일 업로드","화면 캡처"]},
+   {q:"Console 탭에서 할 수 있는 것은?",a:"JavaScript 코드를 즉시 실행",w:["사진 편집","파일 다운로드","이메일 보내기"]},
+   {q:"Network 탭에서 볼 수 있는 것은?",a:"다운로드된 파일 목록과 속도",w:["로그인 정보","비밀번호","개인정보"]},
+   {q:"Status 200의 의미는?",a:"요청 성공",w:["요청 실패","파일 없음","서버 오류"]},
+  ]
+ },
+];
+
+// 6~20은 준비 중
+for(let i=6;i<=20;i++){
+  const w=i<=10?2:i<=15?3:4;
+  const titles={6:"HTML이란? 나의 첫 태그",7:"HTML - 제목과 문단",8:"HTML - 이미지와 링크",9:"HTML - 목록과 표",10:"HTML 복습 + 소개 페이지",11:"CSS란? 색상 바꾸기",12:"CSS - 글자 크기와 폰트",13:"CSS - 테두리와 여백",14:"CSS - 배경과 레이아웃",15:"CSS 복습 + 예쁜 페이지",16:"JavaScript 첫 번째 코드",17:"JavaScript - 변수",18:"JavaScript - 조건문",19:"JavaScript - 버튼 이벤트",20:"최종 복습 + 미니 웹페이지"};
+  DAYS.push({day:i,week:w,emoji:"🚧",title:titles[i],duration:"준비 중",steps:[],questions:[],comingSoon:true});
+}
+
+// ═══════════════════════════════════════
+// 상태
+// ═══════════════════════════════════════
+let prog=JSON.parse(localStorage.getItem('cl-prog')||'{"days":{},"xp":0,"streak":0}');
+let curDay=null,curStep=0,hearts=3,sessionXP=0,qList=[],qIdx=0,qCorrect=0,qAnswered=false,extraAllowed=false,skipExtra=false;
+const QTOTAL=3;
+
+function saveProgress(){localStorage.setItem('cl-prog',JSON.stringify(prog));}
+
+// 퀴즈 풀 (완료된 Day까지 누적)
+function buildPool(upToDay){
+  let pool=[];
+  for(let d of DAYS){
+    if(d.day<=upToDay&&d.questions)pool=[...pool,...d.questions];
+  }
+  return pool;
+}
+
+// ═══════════════════════════════════════
+// 홈 뷰
+// ═══════════════════════════════════════
+function goHome(){
+  show('v-home');
+  document.getElementById('h-xp').textContent=prog.xp;
+  document.getElementById('h-streak').textContent=prog.streak;
+  renderMap();
+}
+
+function renderMap(){
+  const wrap=document.getElementById('map-wrap');
+  wrap.innerHTML='';
+  let curWeek=0;
+  DAYS.forEach((d,i)=>{
+    if(d.week!==curWeek){
+      curWeek=d.week;
+      const wl=document.createElement('div');
+      wl.className='week-label';
+      wl.textContent=['','1주차 — 기초 개념','2주차 — HTML','3주차 — CSS','4주차 — JavaScript'][d.week];
+      wrap.appendChild(wl);
+      const path=document.createElement('div');
+      path.className='day-path';
+      path.id='week-path-'+d.week;
+      wrap.appendChild(path);
+    }
+    const path=document.getElementById('week-path-'+d.week);
+    // connector
+    if(i>0&&DAYS[i-1].week===d.week){
+      const conn=document.createElement('div');
+      const prevDone=prog.days[i]&&prog.days[i].done;
+      conn.className='day-node-wrap';
+      const c=document.createElement('div');
+      c.className='connector'+(prevDone?' done':'');
+      conn.appendChild(c);
+      path.appendChild(conn);
+    }
+    const nw=document.createElement('div');
+    nw.className='day-node-wrap';
+    const done=prog.days[d.day]&&prog.days[d.day].done;
+    const isCur=!done&&(d.day===1||(prog.days[d.day-1]&&prog.days[d.day-1].done));
+    const cls='day-node'+(done?' done':isCur?' current':d.comingSoon?' locked':'');
+    nw.innerHTML=`<div class="${cls}" onclick="${d.comingSoon?'':'startDay('+d.day+')'}">
+      <div class="dn-icon">${d.emoji}</div>
+      <div class="dn-info">
+        <div class="dn-num">Day ${d.day}</div>
+        <div class="dn-title">${d.title}</div>
+      </div>
+      <div class="dn-badge">${done?'✅':isCur?'▶️':d.comingSoon?'🔒':'⬜'}</div>
+    </div>`;
+    path.appendChild(nw);
+  });
+}
+
+// ═══════════════════════════════════════
+// 레슨 시작
+// ═══════════════════════════════════════
+function startDay(dayNum){
+  curDay=DAYS.find(d=>d.day===dayNum);
+  if(!curDay||curDay.comingSoon)return;
+  curStep=0; hearts=3; sessionXP=0; extraAllowed=false; skipExtra=false;
+  updateHearts();
+  show('v-lesson');
+  renderStep();
+}
+
+function renderStep(){
+  const steps=curDay.steps;
+  // progress
+  const total=steps.length+QTOTAL;
+  const pct=Math.min((curStep/total)*100,95);
+  document.getElementById('pgbar').style.width=pct+'%';
+
+  if(curStep>=steps.length){startQuiz();return;}
+  const s=steps[curStep];
+  if(s.type==='extra'&&skipExtra){curStep++;renderStep();return;}
+
+  const body=document.getElementById('lesson-body');
+  body.innerHTML='';
+
+  if(s.type==='theory') renderTheory(s,body);
+  else if(s.type==='practice') renderPractice(s,body);
+  else if(s.type==='choice') renderChoice(body);
+  else if(s.type==='extra') renderExtra(s,body);
+}
+
+function nextStep(){curStep++;renderStep();}
+
+function renderTheory(s,body){
+  const idx=curDay.steps.slice(0,curStep).filter(x=>x.type==='theory').length+1;
+  body.innerHTML=`
+    <div class="tag">📖 이론 ${idx} / 3 &nbsp;·&nbsp; Day ${curDay.day}</div>
+    <h2>${s.title}</h2>
+    <div class="mrow"><div class="mc">🦉</div><div class="bbl">${s.speech}</div></div>
+    ${s.box?`<div class="box box-${s.box.c}"><div class="lbl">${s.box.l}</div>${esc(s.box.t)}</div>`:''}
+    <div class="spacer"></div>
+    <button class="btn btn-green" onclick="nextStep()">이해했어요! 👍</button>`;
+}
+
+function renderPractice(s,body){
+  const idx=curDay.steps.slice(0,curStep).filter(x=>x.type==='practice').length+1;
+  let pcSteps=s.pc.map(t=>`<li>${t}</li>`).join('');
+  let phoneSteps=s.phone.map(t=>`<li>${t}</li>`).join('');
+  body.innerHTML=`
+    <div class="tag">🛠️ 실습 ${idx} / 3 &nbsp;·&nbsp; Day ${curDay.day}</div>
+    <h2>${s.title}</h2>
+    <div class="box box-green"><div class="lbl">💻 컴퓨터에서 해보기</div><ol class="steps">${pcSteps}</ol></div>
+    ${s.code?`<div class="code-block">${esc(s.code)}</div>`:''}
+    <div class="box box-purple"><div class="lbl">📱 핸드폰에서 해보기</div><ol class="steps">${phoneSteps}</ol></div>
+    <div class="spacer"></div>
+    <button class="btn btn-green" onclick="nextStep()">실습 완료! ✅</button>`;
+}
+
+function renderChoice(body){
+  body.innerHTML=`
+    <div class="tag">✅ 기본 학습 완료!</div>
+    <h2>오늘 어떻게<br>할까요?</h2>
+    <div class="mrow"><div class="mc">🦉</div><div class="bbl">이론과 실습을 모두 마쳤어요!<br><br>시간이 더 있으면 <strong>심화 학습</strong>도 해보세요.<br>준비됐으면 바로 <strong>퀴즈</strong>로 가도 돼요!</div></div>
+    <div class="choice-grid">
+      <button class="ch-btn blue-ch" onclick="extraAllowed=true;nextStep()">
+        <div class="ch-title">📚 심화 학습하기 (+10분)</div>
+        <div class="ch-desc">더 깊이 배우고 퀴즈 풀기</div>
+      </button>
+      <button class="ch-btn green-ch" onclick="skipExtra=true;nextStep()">
+        <div class="ch-title">🧩 퀴즈 바로 풀기</div>
+        <div class="ch-desc">오늘 배운 내용으로 테스트</div>
+      </button>
+    </div>`;
+}
+
+function renderExtra(s,body){
+  const idx=curDay.steps.slice(0,curStep).filter(x=>x.type==='extra').length+1;
+  const total=curDay.steps.filter(x=>x.type==='extra').length;
+  body.innerHTML=`
+    <div class="tag">🔬 심화 ${idx} / ${total} &nbsp;·&nbsp; Day ${curDay.day}</div>
+    <h2>${s.title}</h2>
+    <div class="mrow"><div class="mc">🦉</div><div class="bbl">${s.speech}</div></div>
+    ${s.box?`<div class="box box-${s.box.c}"><div class="lbl">${s.box.l}</div>${esc(s.box.t)}</div>`:''}
+    <div class="spacer"></div>
+    <button class="btn btn-green" onclick="nextStep()">다음으로 →</button>`;
+}
+
+// ═══════════════════════════════════════
+// 퀴즈
+// ═══════════════════════════════════════
+function shuffle(a){return a.slice().sort(()=>Math.random()-.5)}
+
+function startQuiz(){
+  const pool=buildPool(curDay.day);
+  qList=shuffle(pool).slice(0,QTOTAL);
+  qIdx=0;qCorrect=0;qAnswered=false;
+  renderQ();
+}
+
+function renderQ(){
+  const body=document.getElementById('lesson-body');
+  const q=qList[qIdx];
+  const pct=Math.min(((curDay.steps.length+qIdx)/( curDay.steps.length+QTOTAL))*100,99);
+  document.getElementById('pgbar').style.width=pct+'%';
+
+  const dots=qList.map((_,i)=>`<div class="qdot${i<qIdx?(qList[i]._ok?' q-ok':' q-no'):i===qIdx?' q-cur':''}"></div>`).join('');
+  const choices=shuffle([q.a,...q.w.slice(0,2)]);
+  const letters=['A','B','C'];
+  const optsHtml=choices.map((c,i)=>`<button class="opt" id="opt${i}" data-v="${c}" onclick="pickQ(this,${c===q.a})">${'<span class="ol">'+letters[i]+'</span>'+c}</button>`).join('');
+
+  body.innerHTML=`
+    <div class="tag">🧩 퀴즈 ${qIdx+1} / ${QTOTAL} &nbsp;·&nbsp; Day ${curDay.day} 누적 출제</div>
+    <div class="qdots">${dots}</div>
+    <h2>${q.q}</h2>
+    <div class="opts" id="qopts">${optsHtml}</div>
+    <div class="fb" id="qfb"></div>
+    <button class="btn btn-green" id="qbtn" disabled onclick="nextQ()">${qIdx<QTOTAL-1?'확인하기':'결과 보기! 🎉'}</button>`;
+  qAnswered=false;
+}
+
+function pickQ(el,isOk){
+  if(qAnswered)return;
+  qAnswered=true;
+  const opts=document.querySelectorAll('#qopts .opt');
+  opts.forEach(o=>o.disabled=true);
+  const fb=document.getElementById('qfb');
+  const btn=document.getElementById('qbtn');
+  qList[qIdx]._ok=isOk;
+  if(isOk){
+    el.classList.add('ok');
+    fb.className='fb fok';
+    fb.innerHTML='<div class="fb-t">✅ 정답!</div><div class="fb-d">완벽해요 🎉</div>';
+    sessionXP+=10;qCorrect++;
+    showToast();
+  }else{
+    el.classList.add('no');
+    el.classList.add('shake');
+    opts.forEach(o=>{if(o.dataset.v===qList[qIdx].a)o.classList.add('ok');});
+    fb.className='fb fno';
+    fb.innerHTML=`<div class="fb-t">❌ 아쉬워요!</div><div class="fb-d">정답: <strong>${qList[qIdx].a}</strong></div>`;
+    hearts=Math.max(0,hearts-1);
+    updateHearts();
+  }
+  btn.disabled=false;
+  btn.textContent=qIdx<QTOTAL-1?'다음 문제 →':'결과 보기! 🎉';
+}
+
+function nextQ(){
+  qIdx++;
+  if(qIdx>=QTOTAL){finishLesson();return;}
+  renderQ();
+}
+
+function finishLesson(){
+  const acc=Math.round(qCorrect/QTOTAL*100);
+  prog.days[curDay.day]={done:true,xp:sessionXP,acc};
+  prog.xp=(prog.xp||0)+sessionXP;
+  prog.streak=(prog.streak||0)+1;
+  saveProgress();
+
+  const msgs={100:'만점이에요! 완벽해요 🏆',67:'잘 하셨어요! 조금만 더 복습해봐요 💪',0:'괜찮아요! 다시 풀면 금방 늘어요 😊'};
+  const msgKey=acc===100?100:acc>=67?67:0;
+  document.getElementById('done-msg').textContent=msgs[msgKey];
+  document.getElementById('d-xp').textContent=sessionXP;
+  document.getElementById('d-acc').textContent=acc+'%';
+  document.getElementById('d-streak').textContent='🔥'+prog.streak;
+
+  // 다음 날 예고
+  const next=DAYS.find(d=>d.day===curDay.day+1);
+  const previewEl=document.getElementById('done-preview');
+  if(next&&!next.comingSoon){
+    previewEl.innerHTML=`<div class="lbl">🔮 다음 레슨 — Day ${next.day}</div><span class="norm">${next.title}</span>`;
+    document.getElementById('next-day-btn').style.display='block';
+    document.getElementById('next-day-btn').textContent=`Day ${next.day}: ${next.title} →`;
+    document.getElementById('next-day-btn').onclick=()=>startDay(next.day);
+  }else if(next&&next.comingSoon){
+    previewEl.innerHTML=`<div class="lbl">🔮 다음 레슨 — Day ${next.day}</div><span class="norm">${next.title} (준비 중이에요!)</span>`;
+    document.getElementById('next-day-btn').style.display='none';
+  }else{
+    previewEl.innerHTML=`<div class="lbl">🎊 완주!</div><span class="norm">20일 커리큘럼을 모두 마쳤어요!</span>`;
+    document.getElementById('next-day-btn').style.display='none';
+  }
+
+  show('v-done');
+}
+
+// ═══════════════════════════════════════
+// 유틸
+// ═══════════════════════════════════════
+function show(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+
+function updateHearts(){
+  let h='';
+  for(let i=0;i<hearts;i++)h+='❤️';
+  for(let i=hearts;i<3;i++)h+='🖤';
+  document.getElementById('hts').textContent=h;
+}
+
+function showToast(){
+  const t=document.getElementById('toast');
+  t.classList.remove('pop');
+  void t.offsetWidth;
+  t.classList.add('pop');
+}
+
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+document.getElementById('lesson-close').onclick=()=>{
+  if(confirm('레슨을 나가시겠어요?\n진행 상황은 저장돼요!'))goHome();
+};
+
+// 시작
+goHome();
+</script>
+</body>
+</html>
